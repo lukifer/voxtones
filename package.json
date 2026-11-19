@@ -1,0 +1,48 @@
+{
+  "name": "voxtones",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "jest --verbose",
+    "codegen": "npx @rmp135/sql-ts -c ./sqlite.json",
+    "typecheck": "tsc --noEmit"
+  },
+  "author": "luke@lukifer.dev",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^20.4.10",
+    "ts-jest": "^29.1.2",
+    "typescript": "^4.9.3"
+  },
+  "dependencies": {
+    "@databases/sqlite": "^4.0.2",
+    "@rmp135/sql-ts": "^1.15.1",
+    "@swc/core": "^1.5.25",
+    "@types/argparse": "^2.0.10",
+    "@types/jest": "^29.2.3",
+    "@types/knex": "^0.16.1",
+    "@types/plist": "^3.0.2",
+    "@types/require-dir": "^1.0.2",
+    "@types/rpio": "^2.4.2",
+    "@types/shuffle-array": "^1.0.2",
+    "@types/sqlite3": "^3.1.8",
+    "@vscode/sqlite3": "^5.1.2-vscode",
+    "argparse": "^2.0.1",
+    "commander": "^12.0.0",
+    "get-stdin": "^9.0.0",
+    "input-event": "^1.2.6",
+    "jest": "^29.3.1",
+    "js-function-string": "^1.0.0",
+    "knex": "^2.3.0",
+    "moment": "^2.29.4",
+    "mqtt": "^4.3.7",
+    "plist": "^3.0.6",
+    "remove-accents": "^0.4.4",
+    "require-dir": "^1.2.0",
+    "shuffle-array": "^1.0.1",
+    "sqlite": "^4.1.2",
+    "sqlite3": "^5.1.2",
+    "written-number": "^0.11.1"
+  }
+}
