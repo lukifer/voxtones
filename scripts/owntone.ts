@@ -32,6 +32,7 @@ import config from "../src/config";
 
 const {
   EXCLUDE_GENRES = [],
+  EXCLUDE_UNKNOWN_ALBUMS,
   MIN_RATING = 80,
   FILE_EXTENSIONS = [".mp3", ".m4a"],
   SENTENCE_BLOCKLIST = [],
@@ -98,7 +99,7 @@ const num = (x: unknown, fallback = 0): number => x === null || x === undefined 
 const canonicalId = (x: string | number): string => String(x); // 64-bit API IDs must stay strings
 const keyOf = (...parts: unknown[]) => JSON.stringify(parts.map(norm));
 const blocked = (sentence: string) => SENTENCE_BLOCKLIST.includes(sentence);
-const isUnknownAlbum = (name: unknown) => norm(name) === "unknown album";
+const isUnknownAlbum = (name: unknown) => !EXCLUDE_UNKNOWN_ALBUMS || norm(name) === "unknown album";
 const albumValue = (name: unknown): string | null => isUnknownAlbum(name) ? "" : str(name);
 
 async function api<T>(base: string, endpoint: string): Promise<T> {

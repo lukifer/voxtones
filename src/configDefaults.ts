@@ -1,10 +1,10 @@
 export const configDefaults = {
   ALIAS: {} as Record<string, string>,
-  CLICK_DELAY_MS: 500,
   DEFAULT_ACTION: "",
   DENOISE_BIN: "",
   DENOISE_SOX: false as boolean | number,
   EXCLUDE_GENRES: null,
+  EXCLUDE_UNKNOWN_ALBUMS: true,
   FILE_EXTENSIONS: ["mp3", "m4a", "wav", "aiff", "flac", "alac"],
   FILTER_DENY: {
     albums: [],
@@ -43,10 +43,8 @@ export const configDefaults = {
     playlists: {},
     tracks: {},
   } as Record<string, Record<string, string>>,
-  USE_LED: false,
   VOICE2JSON_BIN: "voice2json",
   VOICE2JSON_PROFILE: "/home/pi/.config/voice2json",
-  WALKIE_TALKIE: true,
   WAV_BEEP: "",
   WAV_ERROR: "",
   WAV_OK: "",

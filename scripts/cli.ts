@@ -1,5 +1,4 @@
 import { program } from "commander";
-import { text } from "node:stream/consumers";
 
 import config          from "../src/config";
 import { dbConnect }   from "../src/db";
@@ -7,6 +6,14 @@ import { queryTracks } from "../src/query";
 import { Message }     from "../src/types";
 
 type Config = typeof config;
+
+async function readStdin(): Promise<string> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of process.stdin) {
+    chunks.push(typeof chunk === "string" ? Buffer.from(chunk) : chunk);
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
 
 program
   .option("-i, --input <str>")
@@ -23,7 +30,7 @@ type Options = {
 const options = program.opts<Options>();
 
 async function go() {
-  const input = options.input || await text(process.stdin);
+  const input = options.input || await readStdin();
 
   let conf: Config = config;
   try {

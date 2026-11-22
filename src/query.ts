@@ -93,7 +93,7 @@ export async function queryRandomAlbumByArtist(msg: MessagePlayRandomAlbumByArti
     SELECT COUNT(DISTINCT t.album) as count
     FROM vox_artists va
     INNER JOIN tracks t ON va.artist = IFNULL(t.album_artist, t.artist)
-    WHERE va.sentence = ${slots.artist} AND album IS NOT NULL AND year IS NOT NULL
+    WHERE va.sentence = ${slots.artist} AND album IS NOT NULL AND album != "" AND year IS NOT NULL
     GROUP BY va.sentence
   `) as Array<{count: number}>;
 
@@ -126,6 +126,7 @@ export async function queryTracksByArtistAlbumNumber(msg: MessagePlayArtistAlbum
       INNER JOIN tracks t ON va.artist = IFNULL(t.album_artist, t.artist)
       WHERE va.sentence = ${slots.artist}
         AND t.album IS NOT NULL
+        AND t.album != ""
         AND t.year IS NOT NULL
         AND (t.compilation IS NULL OR t.compilation = 0)
       GROUP BY t.album, t.year
