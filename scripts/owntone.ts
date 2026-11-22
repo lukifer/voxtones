@@ -98,6 +98,8 @@ const num = (x: unknown, fallback = 0): number => x === null || x === undefined 
 const canonicalId = (x: string | number): string => String(x); // 64-bit API IDs must stay strings
 const keyOf = (...parts: unknown[]) => JSON.stringify(parts.map(norm));
 const blocked = (sentence: string) => SENTENCE_BLOCKLIST.includes(sentence);
+const isUnknownAlbum = (name: unknown) => norm(name) === "unknown album";
+const albumValue = (name: unknown): string | null => isUnknownAlbum(name) ? "" : str(name);
 
 async function api<T>(base: string, endpoint: string): Promise<T> {
   const url = new URL(endpoint, base.endsWith("/") ? base : base + "/");
@@ -143,7 +145,7 @@ function readTracks(source: Database): Track[] {
     return [{
       track_id: id, path, location: pathToFileURL(path).href, uri: `library:track:${id}`,
       name: str(r.title), artist: str(r.artist), album_artist: str(r.album_artist),
-      album: str(r.album), genre: str(r.genre), rating: num(r.rating),
+      album: albumValue(r.album), genre: str(r.genre), rating: num(r.rating),
       compilation: num(r.compilation), year: r.year == null ? null : num(r.year),
       track_number: r.track == null ? null : num(r.track),
       disc_number: r.disc == null ? null : num(r.disc),
@@ -261,12 +263,16 @@ async function main() {
         if (!Number.isSafeInteger(Number(p.id)) || Number(p.id) <= 0) continue;
         insertPlaylist.run(Number(p.id), p.name, p.path ?? null, p.uri);
       }
-      for (const a of apiAlbums) insertAlbum.run(canonicalId(a.id), a.name, a.artist, a.uri, a.track_count ?? null);
+      for (const a of apiAlbums) {
+        if (isUnknownAlbum(a.name)) continue;
+        insertAlbum.run(canonicalId(a.id), a.name, a.artist, a.uri, a.track_count ?? null);
+      }
       for (const a of apiArtists) insertArtist.run(canonicalId(a.id), a.name, a.uri);
 
       const albumMap = new Map<string, Album[]>();
       const albumsByName = new Map<string, Album[]>();
       for (const a of apiAlbums) {
+        if (isUnknownAlbum(a.name)) continue;
         const key = keyOf(a.name, a.artist);
         albumMap.set(key, [...(albumMap.get(key) ?? []), a]);
         const nameKey = norm(a.name);

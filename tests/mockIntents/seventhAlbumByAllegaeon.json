@@ -1,0 +1,81 @@
+{
+  "text": "play seventh album by allegaeon",
+  "intent": {
+    "name": "PlayArtistAlbumByNumber",
+    "confidence": 1
+  },
+  "entities": [
+    {
+      "entity": "playaction",
+      "value": "play",
+      "raw_value": "play",
+      "source": "",
+      "start": 0,
+      "raw_start": 0,
+      "end": 4,
+      "raw_end": 4,
+      "tokens": [
+        "play"
+      ],
+      "raw_tokens": [
+        "play"
+      ]
+    },
+    {
+      "entity": "albumnum",
+      "value": "seventh",
+      "raw_value": "seventh",
+      "source": "",
+      "start": 5,
+      "raw_start": 5,
+      "end": 12,
+      "raw_end": 12,
+      "tokens": [
+        "seventh"
+      ],
+      "raw_tokens": [
+        "seventh"
+      ]
+    },
+    {
+      "entity": "artist",
+      "value": "allegaeon",
+      "raw_value": "allegaeon",
+      "source": "",
+      "start": 22,
+      "raw_start": 22,
+      "end": 31,
+      "raw_end": 31,
+      "tokens": [
+        "allegaeon"
+      ],
+      "raw_tokens": [
+        "allegaeon"
+      ]
+    }
+  ],
+  "raw_text": "play seventh album by allegaeon",
+  "tokens": [
+    "play",
+    "seventh",
+    "album",
+    "by",
+    "allegaeon"
+  ],
+  "raw_tokens": [
+    "play",
+    "seventh",
+    "album",
+    "by",
+    "allegaeon"
+  ],
+  "wav_seconds": null,
+  "transcribe_seconds": null,
+  "speech_confidence": null,
+  "wav_name": null,
+  "slots": {
+    "playaction": "play",
+    "albumnum": "seventh",
+    "artist": "allegaeon"
+  }
+}

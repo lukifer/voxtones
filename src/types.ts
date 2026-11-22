@@ -210,6 +210,17 @@ export interface PlayOptions {
   jumpTo?: number;
 }
 
+export type OwnToneAction = {
+  method?: string;
+  apiUrl?: string;
+  error?: string;
+  tracks?: string[];
+  mqtts?: Array<{
+    topic: string;
+    message: string;
+  }>;
+}
+
 export interface MessageSlots {
   album?:          string;
   albumnum?:       string;

@@ -1,0 +1,83 @@
+{
+  "text": "play the latest album by nirvana",
+  "intent": {
+    "name": "PlayArtistAlbumByNumber",
+    "confidence": 1
+  },
+  "entities": [
+    {
+      "entity": "playaction",
+      "value": "play",
+      "raw_value": "play",
+      "source": "",
+      "start": 0,
+      "raw_start": 0,
+      "end": 4,
+      "raw_end": 4,
+      "tokens": [
+        "play"
+      ],
+      "raw_tokens": [
+        "play"
+      ]
+    },
+    {
+      "entity": "albumnum",
+      "value": "latest",
+      "raw_value": "latest",
+      "source": "",
+      "start": 9,
+      "raw_start": 9,
+      "end": 15,
+      "raw_end": 15,
+      "tokens": [
+        "latest"
+      ],
+      "raw_tokens": [
+        "latest"
+      ]
+    },
+    {
+      "entity": "artist",
+      "value": "nirvana",
+      "raw_value": "nirvana",
+      "source": "",
+      "start": 25,
+      "raw_start": 25,
+      "end": 32,
+      "raw_end": 32,
+      "tokens": [
+        "nirvana"
+      ],
+      "raw_tokens": [
+        "nirvana"
+      ]
+    }
+  ],
+  "raw_text": "play the latest album by nirvana",
+  "tokens": [
+    "play",
+    "the",
+    "latest",
+    "album",
+    "by",
+    "nirvana"
+  ],
+  "raw_tokens": [
+    "play",
+    "the",
+    "latest",
+    "album",
+    "by",
+    "nirvana"
+  ],
+  "wav_seconds": null,
+  "transcribe_seconds": null,
+  "speech_confidence": null,
+  "wav_name": null,
+  "slots": {
+    "playaction": "play",
+    "albumnum": "latest",
+    "artist": "nirvana"
+  }
+}

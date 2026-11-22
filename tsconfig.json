@@ -1,19 +1,19 @@
 {
   "compilerOptions": {
-    "module": "commonjs",
+    "module": "node16",
     "esModuleInterop": true,
-    "moduleResolution": "node",
+    "moduleResolution": "node16",
     "outDir": "dist",
     "resolveJsonModule": true,
-    "baseUrl": ".",
     "skipLibCheck": true,
     "target": "es6",
+    "types": ["node", "jest", "bun"],
     "typeRoots": [ "./types", "./node_modules/@types"]
   },
   "ts-node": {
     "swc": true
   },
   "exclude": [
-    "node_modules/*"
+    "node_modules"
   ]
 }

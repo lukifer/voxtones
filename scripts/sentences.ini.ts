@@ -14,13 +14,13 @@ import {
 import config from "../src/config";
 const { ALIAS } = config;
 
-const years        = readJson("../data/years.json") as NumberMap;
-const decades      = readJson("../data/decades.json") as NumberMap;
-const ordinalWords = readJson("../data/ordinalWords.json");
+const years        = readJson("./data/years.json") as NumberMap;
+const decades      = readJson("./data/decades.json") as NumberMap;
+const ordinalWords = readJson("./data/ordinalWords.json");
 
 const ordinalLabels = ordinalWords.map((x: string[]) => x[1]);
 
-const numbers = [...Array(30)].map(n => writtenNumber(n).replace(/-/g, " "));
+const numbers = [...Array(30)].map((_, n) => writtenNumber(n+1).replace(/-/g, " "));
 
 async function get(which: EntityFilterType) {
   const sentences = await dbQuery(sql`SELECT sentence FROM ${sql.ident(`vox_${which}`)} WHERE sentence != 'something'`) as VoxSentence[] || []
@@ -183,7 +183,7 @@ never mind
 do nothing
   `;
 
-  fs.writeFileSync("data/sentences.ini", sentences_ini);
+  fs.writeFileSync("./data/sentences.ini", sentences_ini);
 }
 
 go();

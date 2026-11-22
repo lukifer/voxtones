@@ -5,21 +5,26 @@ import config     from "./config";
 // import SFX        from "./sfx";
 // import { player } from "../index";
 
+type IntentResponse = Promise<OwnToneAction | void>
+
 import {
   scrubArtistName,
   scrubTrackName,
 } from "./scrub"
 
 import {
-  queryTracksByArtist,
+  queryPlaylist,
   queryRandomAlbumByArtist,
+  queryTracksByArtist,
   queryTracksByName,
   queryTracksByArtistAlbumNumber,
   queryTracksByAlbum,
   queryTracksByGenre,
-  queryTracksByPlaylist,
+  // queryTracksByPlaylist,
   queryTracksByYear,
   trackLocations,
+  AlbumTracks,
+  Tracks,
 } from "./query";
 
 import {
@@ -50,6 +55,7 @@ import {
   MessageStartPlaylist,
   MessageJumpToTrack,
   NumberMap,
+  OwnToneAction,
   PlayStateCache,
   StringTuple,
 } from "./types";
@@ -57,7 +63,7 @@ import {
 const {
   ALIAS,
   DEFAULT_ACTION,
-  // MAX_QUEUED_TRACKS,
+  MAX_QUEUED_TRACKS,
   MIN_RATING,
   MIN_RATING_BEST,
   PREV_TRACK_MS,
@@ -65,12 +71,55 @@ const {
   VOICE2JSON_PROFILE,
 } = config;
 
-const ord = readJson("../data/ordinalWords.json");
+const ord = readJson(`${__dirname}/../data/ordinalWords.json`);
 const ordinalToNum: NumberMap =
   ord.reduce((acc: NumberMap, x: StringTuple) => ({
     ...acc,
     [x[1]]: parseInt(x[0]) - 1,
   }), {} as NumberMap);
+
+const playNow = (playAction: string, pos = 0) => playAction === "queue" ? [] : [
+  "&playback=start",
+  `&playback_from_position=${pos}`,
+];
+
+const apiAddTracks = (
+  tracks: Tracks,
+  playAction: string,
+  extra?: string[],
+  pos?: number
+) => ({
+  method: "POST",
+  apiUrl: [
+    "/api/queue/items/add",
+    `?uris=${tracks.map(x => x.uri).join(",")}`,
+    ...(extra ?? []),
+    ...playNow(playAction, pos),
+  ].join(""),
+  tracks: trackLocations(tracks),
+});
+
+const apiAddAlbumTracks = (
+  albumTracks: AlbumTracks,
+  playAction: string,
+  extra?: string[],
+  pos?: number
+) => ({
+  method: "POST",
+  apiUrl: [
+    "/api/queue/items/add",
+    `?uris=${albumUrisString(albumTracks)}`,
+    ...(extra ?? []),
+    ...playNow(playAction, pos),
+  ].join(""),
+  tracks: trackLocations(albumTracks),
+});
+
+const albumUrisString = (albumTracks: AlbumTracks) => (
+  albumTracks.find(x => x.albumUri)?.albumUri
+  ?? albumTracks.map(x => x.uri).join(",")
+);
+
 
 let cachedIntents: {[text: string]: Message} = {};
 export async function textToIntent(text: string, allowedIntents?: MessageIntent[]): Promise<Message | null> {
@@ -93,74 +142,104 @@ export async function textToIntent(text: string, allowedIntents?: MessageIntent[
   }
 }
 
-async function doPlayArtist(msg: MessagePlayArtist, best: boolean = false) {
+async function doPlayArtist(msg: MessagePlayArtist, best = false): IntentResponse {
   const { slots } = msg;
   if(!slots?.artist) return err("no artist", msg);
   const minRating = best ? MIN_RATING_BEST : MIN_RATING;
   const artistTracks = await queryTracksByArtist(msg, minRating);
   if(!artistTracks?.length) {
     return err("no tracks", msg);
-  } else {
-    const queue = slots.playaction === "queue";
-    await playTracks(trackLocations(artistTracks), { shuffle: true, queue });
   }
+
+  return apiAddTracks(
+    artistTracks,
+    slots.playaction,
+    ["&shuffle=true"]
+  );
 }
 
-async function doPlayRandomAlbumByArtist(msg: MessagePlayRandomAlbumByArtist) {
+async function doPlayRandomAlbumByArtist(msg: MessagePlayRandomAlbumByArtist): IntentResponse {
   const { slots } = msg;
   if(!slots?.artist) return err("no albums for artist", msg);
   const albumTracks = await queryRandomAlbumByArtist(msg);
   if(!albumTracks?.length) {
     return err("no tracks", msg);
-  } else {
-    const queue = slots.playaction === "queue";
-    await playTracks(trackLocations(albumTracks), { queue });
   }
+
+  return apiAddAlbumTracks(
+    albumTracks,
+    slots.playaction
+  );
 }
 
-async function doPlayArtistAlbumByNumber(msg: MessagePlayArtistAlbumByNumber) {
+async function doPlayArtistAlbumByNumber(msg: MessagePlayArtistAlbumByNumber): IntentResponse {
   const { slots } = msg;
   if(!slots?.albumnum || !slots?.artist) return err("no artist or album number", msg);
   const albumNumTracks = await queryTracksByArtistAlbumNumber(msg);
   if(!albumNumTracks?.length) {
     return err(`no tracks found for ${slots.artist} ${slots.albumnum} album`, msg);
-  } else {
-    const queue = slots.playaction === "queue";
-    playTracks(trackLocations(albumNumTracks), { queue });
   }
+
+  return apiAddAlbumTracks(
+    albumNumTracks,
+    slots.playaction
+  );
 }
 
-export async function doPlayAlbum(msg: MessagePlayAlbum) {
+export async function doPlayAlbum(msg: MessagePlayAlbum): IntentResponse {
   const { slots } = msg;
   const albumTracks = await queryTracksByAlbum(msg);
   if(!albumTracks?.length) {
     return err(`no tracks found for album ${slots.album}`, msg);
-  } else {
-    const queue = slots.playaction === "queue";
-    await playTracks(trackLocations(albumTracks), { queue });
-    if (slots.tracknum || slots.tracknumword) {
-      await doJumpToTrack({slots});
-    }
   }
+
+  if (slots.tracknumword && !slots.tracknum) {
+    slots.tracknum = ordinalToNum[slots.tracknumword];
+  }
+
+  return apiAddAlbumTracks(
+    albumTracks,
+    slots.playaction,
+    [],
+    slots.tracknum ?? 0,
+  );
 }
 
-export async function doPlayGenre(msg: MessagePlayGenre, best: boolean = false) {
+export async function doPlayGenre(msg: MessagePlayGenre, best: boolean = false): IntentResponse {
   const { slots } = msg;
   if(!slots?.genre) return err("no genre", msg);
   const minRating = best ? MIN_RATING_BEST : MIN_RATING;
   const genreTracks = await queryTracksByGenre(msg, minRating);
   if(!genreTracks?.length) {
     return err(`no tracks found for genre ${slots.genre}`, msg);
-  } else {
-    const queue = slots.playaction === "queue";
-    await playTracks(trackLocations(genreTracks), { shuffle: true, queue });
   }
+
+  return apiAddTracks(
+    genreTracks,
+    slots.playaction,
+    ["&shuffle=true"]
+  );
 }
 
-export async function doStartPlaylist(msg: MessageStartPlaylist) {
+export async function doStartPlaylist(msg: MessageStartPlaylist): IntentResponse {
   const { slots } = msg;
   const { playlistaction } = slots;
   if(!slots?.playlist) return err("no playlist", msg);
+
+  // const playlistTracks = await queryTracksByPlaylist(msg, MAX_QUEUED_TRACKS);
+  const playlist = await queryPlaylist(msg);
+  
+  const apiUrl = [
+    "/api/queue/items/add",
+    `?uris=${playlist?.uri}`,
+    `&shuffle=${playlistaction === "shuffle"}`,
+    ...playNow(`${playlistaction}`),
+  ];
+
+  return ({
+    method: "POST",
+    apiUrl: apiUrl.join(""),
+  });
   // const playlistTracks = await queryTracksByPlaylist(msg, MAX_QUEUED_TRACKS);
   // if(!playlistTracks?.length) {
   //   return err(`no tracks found for playlist ${slots.playlist}`, msg);
@@ -170,16 +249,19 @@ export async function doStartPlaylist(msg: MessageStartPlaylist) {
   // }
 }
 
-export async function doPlayTrack(msg: MessagePlayTrack) {
+export async function doPlayTrack(msg: MessagePlayTrack): IntentResponse {
   const { slots } = msg;
   if(!slots?.track) return err("no track", msg);
   const tracks = await queryTracksByName(msg);
   if(!tracks?.length) {
     return err(`no tracks found for ${slots.track}`, msg);
-  } else {
-    const queue = slots.playaction === "queue";
-    playTracks(trackLocations(tracks), { shuffle: true, queue });
   }
+
+  return apiAddTracks(
+    tracks,
+    slots.playaction,
+    ["&shuffle=true"]
+  );
 }
 
 export async function doPlayYear(msg: MessagePlayYear, best = false) {
@@ -190,36 +272,39 @@ export async function doPlayYear(msg: MessagePlayYear, best = false) {
   const yearTracks = await queryTracksByYear(msg, minRating);
   if(!yearTracks?.length) {
     return err("no tracks", msg);
-  } else {
-    const queue = slots.playaction === "queue";
-    await playTracks(trackLocations(yearTracks), { shuffle: true, queue });
   }
+
+  return apiAddTracks(
+    yearTracks,
+    slots.playaction,
+    ["&shuffle=true"]
+  );
 }
 
 export async function doJumpToTrack(msg: Pick<MessageJumpToTrack, "slots">) {
-  const { slots } = msg;
-  if(!slots?.tracknum && !slots?.tracknumword) return err("no track", msg);
-  const num = slots?.tracknum || (ordinalToNum[slots.tracknumword] + 1);
+  // const { slots } = msg;
+  // if(!slots?.tracknum && !slots?.tracknumword) return err("no track", msg);
+  // const num = slots?.tracknum || (ordinalToNum[slots.tracknumword!] + 1);
 
-  // const currentTracks = await player.getTracks();
-  // const i = await player.currentTrackIndex();
-  if (!currentTracks || !currentTracks[i])
-    return err("current track not found", msg)
+  // // const currentTracks = await player.getTracks();
+  // // const i = await player.currentTrackIndex();
+  // if (!currentTracks || !currentTracks[i])
+  //   return err("current track not found", msg)
 
-  const file = locationUriToPath(currentTracks[i].uri);
-  const current = await ffprobeTags(file, ["album", "track"]);
+  // const file = locationUriToPath(currentTracks[i].uri);
+  // const current = await ffprobeTags(file, ["album", "track"]);
 
-  const trackNum = parseInt(current?.track)
-  const diff = num - trackNum;
-  if (trackNum && diff) {
-    // await player.pause();
-    // if (diff > 0) for (let i = 0; i < diff; i++) await player.next();
-    // if (diff < 0) for (let i = 0; i > diff; i--) await player.previous();
-    // await player.play();
-  }
+  // const trackNum = parseInt(current?.track)
+  // const diff = num - trackNum;
+  // if (trackNum && diff) {
+  //   // await player.pause();
+  //   // if (diff > 0) for (let i = 0; i < diff; i++) await player.next();
+  //   // if (diff < 0) for (let i = 0; i > diff; i--) await player.previous();
+  //   // await player.play();
+  // }
 }
 
-export async function doIntent(raw: MessageBase) {
+export async function doIntent(raw: MessageBase): IntentResponse {
   // console.log('doIntent', raw)
   if(!raw?.text || !raw?.intent?.name || !raw.slots) {
     // SFX.unrecognized();
@@ -240,9 +325,6 @@ export async function doIntent(raw: MessageBase) {
     case "PlayYear":                return await doPlayYear(msg);
     case "PlayYearBest":            return await doPlayYear(msg, true);
     case "JumpToTrack":             return await doJumpToTrack(msg);
-
-    case "RestoreTracklist": return await doRestoreState();
-    case "SaveTracklist":    return await doSaveState();
 
     case "NextTrack":     return await nextTrack();
     case "PreviousTrack": return await previousTrack();
@@ -336,72 +418,6 @@ export async function doIntent(raw: MessageBase) {
   }
 }
 
-export async function playTracks(tracks: string[], opts: PlayOptions = {}) {
-  const {
-    jumpTo = 0,
-    queue = false,
-    seekMs = false,
-    shuffle = false,
-  } = opts;
-
-  // if(loadingTimer) {
-  //   clearTimeout(loadingTimer);
-  //   loadingTimer = null;
-  // }
-
-  // queue starting track (random or specific) and start playing immediately
-  const playIdx = shuffle ? rnd(tracks.length) : jumpTo;
-  // if(!queue) await player.clearTracks();
-  // await player.addTracks([ tracks[playIdx] ]);
-  // if(seekMs) await player.seek(seekMs);
-  if(!queue) {
-    // await player.play();
-  }
-  if(jumpTo > 0) {
-    // await player.addTracks(tracks.slice(0, jumpTo), 0);
-  }
-  // LED.stopSpin();
-
-  // then add the remainder asynchronously (shuffling if needed)
-  const playedCount = queue ? 0 : 1;
-  // const picks = Math.min(MAX_QUEUED_TRACKS, tracks.length) - jumpTo - playedCount;
-  // if(picks > 0) {
-  //   if(shuffle) {
-  //     const remainingTracks = removeNth(tracks, playIdx);
-  //     // const shuffled = Shuffler.pick(remainingTracks, { picks });
-  //     // await queueRemainingTracks(arrayWrap(shuffled));
-  //   } else {
-  //     const remainderIndex = jumpTo + playedCount;
-  //     await queueRemainingTracks(tracks.slice(remainderIndex, remainderIndex + picks));
-  //   }
-  // }
-}
-
-export async function doRestoreState() {
-  // const cache = readJson('cache.local.json') as PlayStateCache;
-  // if(cache?.tracks?.length) {
-  //   await player.clearTracks();
-  //   await playTracks(cache.tracks, {
-  //     jumpTo: cache.index,
-  //     seekMs: cache.playbackPosition,
-  //   });
-  // } else {
-  //   SFX.error();
-  // }
-}
-
-export async function doSaveState() {
-  // const tracks = await player.getTracks()
-  // if(tracks?.length) {
-  //   const pos = await player.getTimePosition();
-  //   writeCache({
-  //     index: await player.currentTrackIndex(),
-  //     playbackPosition: (Math.max(pos - 5000, 0)),
-  //     tracks: tracks.map(t => t.uri),
-  //   });
-  // }
-}
-
 export async function previousTrack() {
   // const pos = await player.getTimePosition();
   // const idx = await player.currentTrackIndex();
@@ -416,8 +432,9 @@ export async function nextTrack() {
   // await player.next();
 }
 
-function err(msg: string, also: unknown) {
+function err(msg: string, also: unknown): Awaited<IntentResponse> {
   console.log(`err: ${msg}`, also);
+  return ({ error: msg });
   // LED.flashErr();
   // SFX.error();
 }

@@ -41,7 +41,7 @@ export const filterOnly: EntityFilter           = readFilters("filter_only",   [
 const wordSubstitutions: StringReplaceTuple[] = Object.keys(substitutions.words || {})
   .reduce((acc, word) => [
     ...acc,
-    [new RegExp(`\\b${word}\\b`, "g"), substitutions.words[word]]
+    [new RegExp(`\\b${word}\\b`, "g"), substitutions.words![word]]
   ], [] as StringReplaceTuple[])
   ;
 
