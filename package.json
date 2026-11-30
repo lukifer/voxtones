@@ -6,7 +6,8 @@
   "scripts": {
     "test": "jest --verbose",
     "codegen": "npx @rmp135/sql-ts -c ./sqlite.json",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "owntone-rescan": "touch /home/pi/music/trigger.full-rescan"
   },
   "author": "luke@lukifer.dev",
   "license": "MIT",
@@ -27,6 +28,7 @@
     "@types/rpio": "^2",
     "@types/shuffle-array": "^1",
     "@types/sqlite3": "^3",
+    "@xmldom/xmldom": "^0.9.12",
     "argparse": "^2",
     "commander": "^12",
     "input-event": "^1.2.6",

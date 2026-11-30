@@ -1,11 +1,14 @@
 // import Shuffler from "shuffle-array";
 
-import config     from "./config";
+import baseConfig     from "./config";
 // import { mqtt }   from "./players/mqtt";
 // import SFX        from "./sfx";
 // import { player } from "../index";
 
-type IntentResponse = Promise<OwnToneAction | void>
+export type IntentResponse = Promise<OwnToneAction | void>
+export type Config = typeof baseConfig;
+
+let config: Config;
 
 import {
   scrubArtistName,
@@ -60,17 +63,6 @@ import {
   StringTuple,
 } from "./types";
 
-const {
-  ALIAS,
-  DEFAULT_ACTION,
-  MAX_QUEUED_TRACKS,
-  MIN_RATING,
-  MIN_RATING_BEST,
-  PREV_TRACK_MS,
-  VOICE2JSON_BIN,
-  VOICE2JSON_PROFILE,
-} = config;
-
 const ord = readJson(`${__dirname}/../data/ordinalWords.json`);
 const ordinalToNum: NumberMap =
   ord.reduce((acc: NumberMap, x: StringTuple) => ({
@@ -78,7 +70,10 @@ const ordinalToNum: NumberMap =
     [x[1]]: parseInt(x[0]) - 1,
   }), {} as NumberMap);
 
-const playNow = (playAction: string, pos = 0) => playAction === "queue" ? [] : [
+const playNow = (playAction: string, pos = 0) => playAction === "queue" ? [
+  "&playback=start",
+] : [
+  "&clear=true",
   "&playback=start",
   `&playback_from_position=${pos}`,
 ];
@@ -123,6 +118,7 @@ const albumUrisString = (albumTracks: AlbumTracks) => (
 
 let cachedIntents: {[text: string]: Message} = {};
 export async function textToIntent(text: string, allowedIntents?: MessageIntent[]): Promise<Message | null> {
+  const { VOICE2JSON_BIN, VOICE2JSON_PROFILE } = config;
   if(!cachedIntents[text]) {
     const flags = `--text-input --replace-numbers ${allowedIntents ? `-f ${allowedIntents.join(',')}` : ''}`;
     const cmds = [
@@ -143,6 +139,7 @@ export async function textToIntent(text: string, allowedIntents?: MessageIntent[
 }
 
 async function doPlayArtist(msg: MessagePlayArtist, best = false): IntentResponse {
+  const { MIN_RATING_BEST, MIN_RATING } = config;
   const { slots } = msg;
   if(!slots?.artist) return err("no artist", msg);
   const minRating = best ? MIN_RATING_BEST : MIN_RATING;
@@ -206,6 +203,7 @@ export async function doPlayAlbum(msg: MessagePlayAlbum): IntentResponse {
 }
 
 export async function doPlayGenre(msg: MessagePlayGenre, best: boolean = false): IntentResponse {
+  const { MIN_RATING_BEST, MIN_RATING } = config;
   const { slots } = msg;
   if(!slots?.genre) return err("no genre", msg);
   const minRating = best ? MIN_RATING_BEST : MIN_RATING;
@@ -265,6 +263,7 @@ export async function doPlayTrack(msg: MessagePlayTrack): IntentResponse {
 }
 
 export async function doPlayYear(msg: MessagePlayYear, best = false) {
+  const { MIN_RATING_BEST, MIN_RATING } = config;
   const { slots } = msg;
   const { decade, year } = slots;
   if(!year && !decade) return err("no year", msg);
@@ -304,7 +303,8 @@ export async function doJumpToTrack(msg: Pick<MessageJumpToTrack, "slots">) {
   // }
 }
 
-export async function doIntent(raw: MessageBase): IntentResponse {
+export async function doIntent(raw: MessageBase, extraConf?: Partial<Config>): IntentResponse {
+  config = { ...baseConfig, ...(extraConf ?? {}) };
   // console.log('doIntent', raw)
   if(!raw?.text || !raw?.intent?.name || !raw.slots) {
     // SFX.unrecognized();
@@ -336,8 +336,8 @@ export async function doIntent(raw: MessageBase): IntentResponse {
 
     case "Alias":
       const { text } = msg;
-      if(!ALIAS[text]) return err("no alias", msg);
-      const aliasedIntent = await textToIntent(ALIAS[text]);
+      if(!config.ALIAS[text]) return err("no alias", msg);
+      const aliasedIntent = await textToIntent(config.ALIAS[text]);
       if(aliasedIntent) {
         await doIntent(aliasedIntent);
       } else {

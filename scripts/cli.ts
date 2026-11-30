@@ -2,6 +2,7 @@ import { program } from "commander";
 
 import config          from "../src/config";
 import { dbConnect }   from "../src/db";
+import { doIntent }    from "../src/intent";
 import { queryTracks } from "../src/query";
 import { Message }     from "../src/types";
 
@@ -18,6 +19,7 @@ async function readStdin(): Promise<string> {
 program
   .option("-i, --input <str>")
   .option("-c, --config <str>")
+  .option("-t, --tracks")
   ;
 
 program.parse();
@@ -25,12 +27,14 @@ program.parse();
 type Options = {
   input?: string;
   config?: string;
+  tracks?: boolean;
 }
 
 const options = program.opts<Options>();
 
 async function go() {
   const input = options.input || await readStdin();
+  const onlyTracks = !!options.tracks;
 
   let conf: Config = config;
   try {
@@ -41,8 +45,15 @@ async function go() {
   try {
     await dbConnect(conf.PATH_DATABASE);
     const msg: Message = JSON.parse(input);
-    const tracks = await queryTracks(msg, conf);
-    process.stdout.write(JSON.stringify(tracks));
+
+    if (onlyTracks) {
+      const tracks = await queryTracks(msg, conf);
+      process.stdout.write(JSON.stringify(tracks));
+    }
+    else {
+      const intent = await doIntent(msg, conf);
+      process.stdout.write(JSON.stringify(intent));
+    }
   } catch(err) {
     console.log(`error: ${err}`)
     process.exit(-1);

@@ -211,6 +211,13 @@ test("handles a 'play track' intent", async () => {
   }
 });
 
+test("allows overriding config", async () => {
+  const fiveStars = await doIntent(bestOfAllegaeon) || {};
+  const fourStars = await doIntent(bestOfAllegaeon, { MIN_RATING_BEST: 80 }) || {};
+  expect(fourStars?.tracks?.length).toBe(8);
+  expect(fiveStars?.tracks?.length).toBe(3);
+});
+
 test("handles a 'play genre' intent", async () => {
   const { apiUrl, method, tracks } = await doIntent(genreBlues) || {};
 
